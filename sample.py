@@ -233,3 +233,4 @@ df.to_excel("比較表.xlsx", index=False)
 
 print("Excel出力完了")
 
+print("SQL勉強ブランチ")
