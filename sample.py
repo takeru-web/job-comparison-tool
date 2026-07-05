@@ -1,3 +1,5 @@
+import sqlite3
+
 import pandas as pd
 
 hope={
@@ -94,6 +96,129 @@ jobs=[
 
 ]
 
+def  create_database():
+   
+    conn = sqlite3.connect("jobs.db")
+    
+    cursor = conn.cursor()
+    
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS jobs (
+    name TEXT,
+    salary INTEGER,
+    night_shift BOOLEAN,
+    on_call BOOLEAN,
+    on_call_count INTEGER,
+    week4 BOOLEAN,
+    location TEXT,
+    commute_time INTEGER,
+    start_month TEXT,
+    memo TEXT
+    )
+    """)
+    
+    print("テーブル作成完了")
+
+    return conn,cursor
+
+def insert_jobs(conn,cursor):
+    cursor.execute("DELETE FROM jobs")
+    
+    for job in jobs:    
+      
+       cursor.execute("""
+        INSERT INTO jobs (
+        name,
+        salary,
+        night_shift,
+        on_call,
+        on_call_count,
+        week4,
+        location,
+        commute_time,
+        start_month,
+        memo
+         )
+        
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+        job["name"],
+        job["salary"],
+        job["night_shift"],
+        job["on_call"],
+        job["on_call_count"],
+        job["week4"],
+        job["location"],
+        job["commute_time"],
+        job["start_month"],
+        job["memo"]
+         ))
+       
+       conn.commit()
+
+def load_jobs(cursor):
+   
+   cursor.execute("""
+   SELECT *
+   FROM jobs
+   """)
+   
+   rows = cursor.fetchall()
+
+   return rows
+
+def compare_jobs(rows):
+   compare_rows = []
+   
+   for row in rows:
+    if row[2] == 1:
+    
+     night_shift_text = "有"
+    else:
+     night_shift_text = "無"
+   
+    if row[3] == 1:
+    
+     on_call_text = "有（月"+ str(row[4]) + "回)"
+    else:
+     on_call_text ="無"
+
+    if row[5] == True:
+   
+      week4_text = "可"
+    else:
+      week4_text = "不可"
+
+    salary_text = str(row[1]) +"万円"
+     
+    commute_time_text = str(row[7]) + "分"
+   
+    print(
+        row[0],
+        salary_text,
+        night_shift_text,
+        on_call_text,
+        commute_time_text,
+        row[8],
+        row[9]
+    )
+    compare_rows.append(
+    {
+       
+    "医療機関名":row[0],
+    "給与": salary_text,
+    "当直": night_shift_text,
+    "オンコール":on_call_text,
+    "週4日":week4_text,
+    "就業地": row[6],
+    "通勤時間": row[7],
+    "開始時期": row[8],
+    "メモ": row[9]
+    })
+
+    return compare_rows
+
 best_score=0
 best_hospital=""
 
@@ -172,58 +297,18 @@ for result in sorted_results:
 
 print("名前 年収 当直 OC 通勤")
 
-compare_rows = []
+print("SQL勉強ブランチ")
 
-for job in jobs:
-    
-    if job["night_shift"] == True:
-    
-     night_shift_text = "有"
-    else:
-     night_shift_text = "無"
-   
-    if job["on_call"] == True:
-    
-     on_call_text = "有（月"+ str(job["on_call_count"]) + "回)"
-    else:
-     on_call_text ="無"
+conn,cursor = create_database()
 
-    if job["week4"] == True:
-   
-      week4_text = "可"
-    else:
-      week4_text = "不可"
+insert_jobs(conn,cursor)
 
-    salary_text = str(job["salary"]) +"万円"
-     
-    commute_time_text = str(job["commute_time"]) + "分"
-   
-    print(
-        job["name"],
-        job["salary"],
-        night_shift_text,
-        on_call_text,
-        salary_text,
-        commute_time_text,
-        job["start_month"],
-        job["memo"]
-    )
-    compare_rows.append(
-    {
-       
-    "医療機関名": job["name"],
-    "給与": salary_text,
-    "当直": night_shift_text,
-    "オンコール":on_call_text,
-    "オンコール頻度": job["on_call_count"],
-    "週4日":week4_text,
-    "就業地": job["location"],
-    "開始時期": job["start_month"],
-    "通勤時間": commute_time_text,
-    "メモ": job["memo"]
-})
+rows = load_jobs(cursor)
+
+compare_rows =compare_jobs(rows)
 
 print(compare_rows)
+
 
 import pandas as pd
 
@@ -233,4 +318,7 @@ df.to_excel("比較表.xlsx", index=False)
 
 print("Excel出力完了")
 
-print("SQL勉強ブランチ")
+conn.commit()
+
+
+print("求人登録完了")
