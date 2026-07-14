@@ -2,12 +2,7 @@ import sqlite3
 
 import pandas as pd
 
-hope={
-   "salary":1800,
-   "night_shift":False,
-   "location":"福岡",
-   "week4":True,
-}
+# テスト用データ
 
 jobs=[
 
@@ -96,8 +91,9 @@ jobs=[
 
 ]
 
-def  create_database():
-   
+def create_database():
+    """データベースを作成する"""
+
     conn = sqlite3.connect("jobs.db")
     
     cursor = conn.cursor()
@@ -116,15 +112,14 @@ def  create_database():
     memo TEXT
     )
     """)
-    
-    print("テーブル作成完了")
 
     return conn,cursor
 
-def insert_jobs(conn,cursor):
+def insert_jobs(conn,cursor,jobs):
+    """求人データを登録する"""
     cursor.execute("DELETE FROM jobs")
     
-    for job in jobs:    
+    for job in jobs:
       
        cursor.execute("""
         INSERT INTO jobs (
@@ -154,11 +149,11 @@ def insert_jobs(conn,cursor):
         job["start_month"],
         job["memo"]
          ))
-       
-       conn.commit()
+    
+    conn.commit()
 
 def load_jobs(cursor):
-   
+   """求人データを取得する"""
    cursor.execute("""
    SELECT *
    FROM jobs
@@ -169,156 +164,93 @@ def load_jobs(cursor):
    return rows
 
 def compare_jobs(rows):
-   compare_rows = []
+    """比較用データを作成する"""
+    compare_rows = []
    
-   for row in rows:
-    if row[2] == 1:
+    for row in rows:
+     if row[2] == 1:
     
-     night_shift_text = "有"
-    else:
-     night_shift_text = "無"
+      night_shift_text = "有"
+     else:
+      night_shift_text = "無"
    
-    if row[3] == 1:
+     if row[3] == 1:
     
-     on_call_text = "有（月"+ str(row[4]) + "回)"
-    else:
-     on_call_text ="無"
+      on_call_text = "有（月"+ str(row[4]) + "回)"
+     else:
+      on_call_text ="無"
 
-    if row[5] == True:
+     if row[5] == True:
    
-      week4_text = "可"
-    else:
-      week4_text = "不可"
+       week4_text = "可"
+     else:
+       week4_text = "不可"
 
-    salary_text = str(row[1]) +"万円"
+     salary_text = str(row[1]) +"万円"
      
-    commute_time_text = str(row[7]) + "分"
+     commute_time_text = str(row[7]) + "分"
    
-    print(
-        row[0],
-        salary_text,
-        night_shift_text,
-        on_call_text,
-        commute_time_text,
-        row[8],
-        row[9]
-    )
-    compare_rows.append(
-    {
-       
-    "医療機関名":row[0],
-    "給与": salary_text,
-    "当直": night_shift_text,
-    "オンコール":on_call_text,
-    "週4日":week4_text,
-    "就業地": row[6],
-    "通勤時間": row[7],
-    "開始時期": row[8],
-    "メモ": row[9]
-    })
 
+     compare_rows.append(
+     {
+       
+     "医療機関名":row[0],
+     "給与": salary_text,
+     "当直": night_shift_text,
+     "オンコール":on_call_text,
+     "週4日":week4_text,
+     "就業地": row[6],
+     "通勤時間": commute_time_text,
+     "開始時期": row[8],
+     "メモ": row[9]
+     })
+    
     return compare_rows
 
-best_score=0
-best_hospital=""
-
-results=[]
-
-for job in jobs:
-
-    score=0
-
-    reasons =[]
-
-    if job["salary"]>=hope["salary"]:
-       score +=2
-       reasons.append("年収1800万円以上")
-
-    if job["night_shift"]==hope["night_shift"]:
-        score +=2
-        reasons.append("当直なし")
-
-    if job["location"]==hope["location"]:
-       score +=1
-       reasons.append("希望勤務地")
-
-    if job["week4"]==hope["week4"]:
-       score +=2
-       reasons.append("週4勤務可能")
+def print_compare(compare_rows):
+    """比較結果を表示する"""
     
+    for row in compare_rows:
 
-    print("-------")
-    print("医療機関名:",job["name"])
-    print("年収:", job["salary"], "万円")
-    print("当直あり:", job["night_shift"])
-    print("就業地:", job["location"])
-    print("週4勤務:", job["week4"])
-    print("スコア",score)
-    if score >=6:
-       rank="高"
-    elif score >=4:
-       rank="中"
-    else:
-       rank="低"
-    print("おすすめ度",rank)
-    print("評価理由:", reasons)
+     print(
+        row["医療機関名"],
+        row["給与"],
+        row["当直"],
+        row["オンコール"],
+        row["週4日"],
+        row["就業地"],
+        row["通勤時間"],
+        row["開始時期"],
+        row["メモ"]
+    )
 
-    if score>best_score:
-       best_score=score
-       best_hospital=job["name"]
-       
-    results.append({"name":job["name"],
-                "score":score,
-                "reasons":reasons
-
-})
-       
-print("==========")
-print("一番おすすめ")
-print(best_hospital)
-print(best_score)
-sorted_results = sorted(results, key=lambda x: x["score"], reverse=True)
-print("ランキング")
-rank_number=1
-
-for result in sorted_results:
-
-    print("------------")
-    print(rank_number,"位")
-    print("医療機関",result["name"])
-    print("スコア",result["score"])
-    
-    print("評価理由")  
+def export_excel(compare_rows):
+   """比較結果をExcelへ出力する"""
    
-    for reason in result["reasons"]:
-        print("・",reason)
+   df = pd.DataFrame(compare_rows)
+   
+   df.to_excel("比較表.xlsx", index=False)
 
-    rank_number+=1
-
-print("名前 年収 当直 OC 通勤")
-
-print("SQL勉強ブランチ")
-
+# データベース作成
 conn,cursor = create_database()
 
-insert_jobs(conn,cursor)
+# データ登録
+insert_jobs(conn,cursor,jobs)
 
+# データ取得
 rows = load_jobs(cursor)
 
+# 比較データ作成
 compare_rows =compare_jobs(rows)
 
-print(compare_rows)
+# 表示
+print_compare(compare_rows)
+
+# Excel出力
+export_excel(compare_rows)
+
+# DB終了
+conn.close()
 
 
-import pandas as pd
-
-df = pd.DataFrame(compare_rows)
-
-df.to_excel("比較表.xlsx", index=False)
-
-print("Excel出力完了")
-
-conn.commit()
-
-
-print("求人登録完了")
+print("比較表を出力しました")
